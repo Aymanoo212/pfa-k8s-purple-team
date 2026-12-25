@@ -1,0 +1,10 @@
+*.key
+cosign.key
+*.pem
+*.log
+*.tar
+*.tar.gz
+__pycache__/
+*.pyc
+.env
+registry-data/

@@ -1,0 +1,48 @@
+customRules:
+  pfa-mitre-rules.yaml: |-
+    - rule: PFA_Privileged_Or_HostPath_Container
+      desc: Détecte un conteneur privilégié ou accès socket Docker hors namespaces système (S1/S2 - T1611)
+      condition: >
+        container and evt.type in (execve, execveat) and
+        not k8s.ns.name in (kube-system, calico-system, calico-apiserver, tigera-operator, kyverno, monitoring) and
+        (container.privileged=true or fd.name startswith /var/run/docker.sock)
+      output: >
+        [MITRE T1611] Conteneur privilégié ou accès socket Docker détecté
+        (user=%user.name pod=%k8s.pod.name ns=%k8s.ns.name container=%container.name cmd=%proc.cmdline)
+      priority: CRITICAL
+      tags: [mitre_privilege_escalation, T1611, PFA]
+
+    - rule: PFA_Read_ServiceAccount_Token
+      desc: Détecte la lecture du jeton ServiceAccount dans un pod applicatif (S4 - T1528)
+      condition: >
+        open_read and container and
+        k8s.ns.name in (frontend, backend, database, default) and
+        fd.name startswith /var/run/secrets/kubernetes.io/serviceaccount
+      output: >
+        [MITRE T1528] Lecture du jeton ServiceAccount détectée
+        (pod=%k8s.pod.name ns=%k8s.ns.name file=%fd.name proc=%proc.name)
+      priority: WARNING
+      tags: [mitre_credential_access, T1528, PFA]
+
+    - rule: PFA_Shell_Exec_In_Container
+      desc: Détecte une exécution interactive de shell dans un pod applicatif (S7 - T1609)
+      condition: >
+        spawned_process and container and
+        k8s.ns.name in (frontend, backend, database) and
+        proc.name in (sh, bash, ash, zsh)
+      output: >
+        [MITRE T1609] Shell interactif exécuté dans un pod applicatif
+        (pod=%k8s.pod.name ns=%k8s.ns.name proc=%proc.name parent=%proc.pname)
+      priority: WARNING
+      tags: [mitre_execution, T1609, PFA]
+
+    - rule: PFA_Cryptominer_Execution
+      desc: Détecte un processus de minage ou saturation CPU simulée (S6 - T1496)
+      condition: >
+        spawned_process and container and
+        proc.name in (xmrig, minerd, cpuminer, yes, stress-ng)
+      output: >
+        [MITRE T1496] Processus suspect de minage/hijacking détecté
+        (pod=%k8s.pod.name ns=%k8s.ns.name cmd=%proc.cmdline)
+      priority: CRITICAL
+      tags: [mitre_impact, T1496, PFA]

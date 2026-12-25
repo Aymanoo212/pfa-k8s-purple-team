@@ -1,0 +1,39 @@
+name: DevSecOps CI - App Cible
+
+on:
+  push:
+    branches: [ "main" ]
+  pull_request:
+    branches: [ "main" ]
+
+jobs:
+  security-and-build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Lint Dockerfile (Hadolint)
+        uses: hadolint/hadolint-action@v3.1.0
+        with:
+          dockerfile: app-cible/Dockerfile
+
+      - name: Secret scan (Gitleaks)
+        uses: gitleaks/gitleaks-action@v2
+
+      - name: Build container image
+        run: |
+          if [ -f app-cible/Dockerfile ]; then
+            docker build -t app-cible:ci ./app-cible
+          else
+            echo "Dockerfile absent dans app-cible/, vérifier le chemin"
+            exit 1
+          fi
+
+      - name: Vulnerability scan (Trivy)
+        uses: aquasecurity/trivy-action@master
+        with:
+          image-ref: app-cible:ci
+          format: table
+          exit-code: "0"
+          severity: CRITICAL,HIGH
